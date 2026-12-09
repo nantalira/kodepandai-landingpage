@@ -1,6 +1,7 @@
 {
 	"include": [
 		"src/**/*",
+		"functions/**/*",
 		"test/**/*",
 		"vite.config.ts",
 		"react-router.config.ts",

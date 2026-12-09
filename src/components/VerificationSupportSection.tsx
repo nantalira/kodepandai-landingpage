@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { buildSupportEmail, useAppState } from "~/context/app-state";
 
 type SupportFormState =
@@ -12,7 +12,26 @@ export interface ContactSubmitPayload {
 	readonly email: string;
 	readonly topic: string;
 	readonly message: string;
+	readonly turnstileToken: string;
 	readonly company_website: string;
+}
+
+declare global {
+	interface Window {
+		turnstile?: {
+			render: (
+				container: HTMLElement,
+				options: {
+					sitekey: string;
+					callback: (token: string) => void;
+					"expired-callback"?: () => void;
+					"error-callback"?: () => void;
+				},
+			) => string;
+			reset: (widgetId?: string) => void;
+			remove: (widgetId: string) => void;
+		};
+	}
 }
 
 export interface VerificationSupportSectionProps {
@@ -32,8 +51,13 @@ export function VerificationSupportSection({
 	);
 	const [message, setMessage] = useState("");
 	const [honeypot, setHoneypot] = useState("");
+	const [turnstileToken, setTurnstileToken] = useState("");
 	const [formState, setFormState] = useState<SupportFormState>({ status: "ready" });
 	const [copied, setCopied] = useState(false);
+
+	const turnstileRef = useRef<HTMLDivElement | null>(null);
+	const widgetIdRef = useRef<string | null>(null);
+	const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
 
 	useEffect(() => {
 		if (!copied) {
@@ -42,6 +66,54 @@ export function VerificationSupportSection({
 		const timer = window.setTimeout(() => setCopied(false), 2000);
 		return () => window.clearTimeout(timer);
 	}, [copied]);
+
+	useEffect(() => {
+		if (!siteKey || typeof window === "undefined" || !turnstileRef.current) {
+			return;
+		}
+
+		const mountWidget = () => {
+			if (!window.turnstile || !turnstileRef.current || widgetIdRef.current) {
+				return;
+			}
+			widgetIdRef.current = window.turnstile.render(turnstileRef.current, {
+				sitekey: siteKey,
+				callback: (token) => setTurnstileToken(token),
+				"expired-callback": () => setTurnstileToken(""),
+				"error-callback": () => setTurnstileToken(""),
+			});
+		};
+
+		if (window.turnstile) {
+			mountWidget();
+		} else {
+			const existing = document.querySelector<HTMLScriptElement>(
+				'script[src^="https://challenges.cloudflare.com/turnstile/v0/api.js"]',
+			);
+			const script = existing ?? document.createElement("script");
+			if (!existing) {
+				script.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+				script.async = true;
+				script.defer = true;
+				document.head.appendChild(script);
+			}
+			script.addEventListener("load", mountWidget);
+			return () => {
+				script.removeEventListener("load", mountWidget);
+				if (widgetIdRef.current && window.turnstile) {
+					window.turnstile.remove(widgetIdRef.current);
+					widgetIdRef.current = null;
+				}
+			};
+		}
+
+		return () => {
+			if (widgetIdRef.current && window.turnstile) {
+				window.turnstile.remove(widgetIdRef.current);
+				widgetIdRef.current = null;
+			}
+		};
+	}, []);
 
 	const handleCopyEmail = async () => {
 		const addr = buildSupportEmail();
@@ -66,24 +138,52 @@ export function VerificationSupportSection({
 
 		setFormState({ status: "submitting" });
 
+		const payload: ContactSubmitPayload = {
+			name: trimmedName,
+			email: trimmedEmail,
+			topic,
+			message: trimmedMessage,
+			turnstileToken,
+			company_website: honeypot,
+		};
+
 		try {
 			if (onSubmitContact) {
-				const result = await onSubmitContact({
-					name: trimmedName,
-					email: trimmedEmail,
-					topic,
-					message: trimmedMessage,
-					company_website: honeypot,
-				});
+				const result = await onSubmitContact(payload);
 				setFormState({ status: "success", referenceId: result.referenceId });
 				return;
 			}
 
-			// Checkpoint 2 UI preview handler before Checkpoint 3 Edge API wiring
-			const year = new Date().getFullYear();
-			const suffix = String(Math.floor(1000 + Math.random() * 9000));
-			setFormState({ status: "success", referenceId: `KP-${year}-${suffix}` });
+			const response = await fetch("/api/contact", {
+				method: "POST",
+				headers: { "Content-Type": "application/json" },
+				body: JSON.stringify(payload),
+			});
+
+			const data = (await response.json()) as {
+				ok?: boolean;
+				referenceId?: string;
+				message?: string;
+			};
+
+			if (!response.ok || !data.ok || !data.referenceId) {
+				if (widgetIdRef.current && window.turnstile) {
+					window.turnstile.reset(widgetIdRef.current);
+					setTurnstileToken("");
+				}
+				setFormState({
+					status: "error",
+					message: data.message ?? content.support.errorFallback,
+				});
+				return;
+			}
+
+			setFormState({ status: "success", referenceId: data.referenceId });
 		} catch {
+			if (widgetIdRef.current && window.turnstile) {
+				window.turnstile.reset(widgetIdRef.current);
+				setTurnstileToken("");
+			}
 			// Zero Data Loss: keep all raw user inputs intact
 			setFormState({ status: "error", message: content.support.errorFallback });
 		}
@@ -94,6 +194,10 @@ export function VerificationSupportSection({
 		setEmail("");
 		setMessage("");
 		setHoneypot("");
+		setTurnstileToken("");
+		if (widgetIdRef.current && window.turnstile) {
+			window.turnstile.reset(widgetIdRef.current);
+		}
 		setFormState({ status: "ready" });
 	};
 
@@ -301,6 +405,8 @@ export function VerificationSupportSection({
 								aria-hidden="true"
 								className="hidden"
 							/>
+
+							<div ref={turnstileRef} className="min-h-[1px]" />
 
 							<div className="flex items-center justify-between gap-3 pt-1">
 								<span className="text-[11px] text-kp-muted">{content.support.turnstileNotice}</span>

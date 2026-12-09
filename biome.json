@@ -3,6 +3,7 @@
 	"files": {
 		"includes": [
 			"src/**",
+			"functions/**",
 			"test/**",
 			"package.json",
 			"tsconfig.json",
