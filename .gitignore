@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dist-ui/
+.env
+.env.local
+.dev.vars
+.wrangler/
+pr_diff.txt
+*.log
+.DS_Store

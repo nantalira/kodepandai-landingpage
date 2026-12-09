@@ -1,0 +1,149 @@
+name: Production PR Gatekeeper (Sumopod LLM Audit)
+
+on:
+  pull_request:
+    branches:
+      - production
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+      - '.gitignore'
+
+concurrency:
+  group: pr-gatekeeper-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  verify-and-audit:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+
+      - name: Setup & Install Dependencies
+        run: make setup
+
+      - name: Run Quality Standard Checks
+        run: |
+          make check
+          make test
+          make build
+
+      - name: Extract Function-Context PR Diff & Specs
+        run: |
+          BASE_REF="origin/${{ github.base_ref }}"
+          git diff "$BASE_REF"...HEAD --stat > diff_stat.txt
+          git diff "$BASE_REF"...HEAD -W -w -- ':!bun.lock' ':!package-lock.json' ':!*.lock' ':!*.md' > diff_raw.txt
+          if [ $(stat -c%s "diff_raw.txt") -gt 1048576 ]; then
+            head -c 1048576 diff_raw.txt > diff_truncated.txt
+            mv diff_truncated.txt diff_raw.txt
+          fi
+
+          # Kumpulkan seluruh berkas spesifikasi di openspec/specs/
+          find openspec/specs -name '*.md' -type f 2>/dev/null | sort | xargs -r head -n 500 > specs_context.txt || true
+          if [ ! -s "specs_context.txt" ]; then
+            echo "Tidak ada spesifikasi aktif tambahan di openspec/specs/." > specs_context.txt
+          elif [ $(stat -c%s "specs_context.txt") -gt 204800 ]; then
+            head -c 204800 specs_context.txt > specs_truncated.txt
+            mv specs_truncated.txt specs_context.txt
+          fi
+
+      - name: Audit via Sumopod AI API
+        env:
+          SUMOPOD_API_KEY: ${{ secrets.SUMOPOD_API_KEY }}
+          SUMOPOD_MODEL: ${{ secrets.SUMOPOD_MODEL || 'claude-haiku-5-5' }}
+        run: |
+          PROMPT_SYS=$(cat .github/prompts/pr-reviewer.md)
+          SPECS_CTX=$(cat specs_context.txt)
+          DIFF_STAT=$(cat diff_stat.txt)
+          DIFF_RAW=$(cat diff_raw.txt)
+
+          USER_CONTENT="## Active OpenSpec Contracts (openspec/specs/)\n${SPECS_CTX}\n\n## PR Summary & Stat\n${DIFF_STAT}\n\n## PR Diff (Function Context)\n${DIFF_RAW}"
+
+          PAYLOAD=$(jq -n \
+            --arg sys "$PROMPT_SYS" \
+            --arg user "$USER_CONTENT" \
+            --arg model "$SUMOPOD_MODEL" \
+            '{
+              model: $model,
+              temperature: 1,
+              max_tokens: 20000,
+              thinking: { type: "enabled", budget_tokens: 2048 },
+              messages: [
+                { role: "system", content: $sys },
+                { role: "user", content: $user }
+              ]
+            }')
+
+          RESPONSE=$(curl -s -w "\n%{http_code}" https://ai.sumopod.com/v1/chat/completions \
+            -H "Content-Type: application/json" \
+            -H "Authorization: Bearer $SUMOPOD_API_KEY" \
+            -d "$PAYLOAD")
+
+          HTTP_STATUS=$(echo "$RESPONSE" | tail -n1)
+          BODY=$(echo "$RESPONSE" | sed '$d')
+
+          if [ "$HTTP_STATUS" -ne 200 ]; then
+            echo "Error: Sumopod API returned status $HTTP_STATUS"
+            echo "$BODY"
+            exit 1
+          fi
+
+          CONTENT=$(echo "$BODY" | jq -r '(.choices[0].message.content // .choices[0].message.reasoning_content // .content[0].text) // empty')
+          echo "$CONTENT" | sed 's/^```json//; s/```$//' > review_result.json
+
+      - name: Submit PR Review to GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          EVENT=$(jq -r '.event // "APPROVE"' review_result.json)
+          SUMMARY=$(jq -r '.summary // "Review completed."' review_result.json)
+
+          REVIEW_PAYLOAD=$(jq -n \
+            --arg commit "$COMMIT_SHA" \
+            --arg body "$SUMMARY" \
+            --arg event "$EVENT" \
+            --argjson comments "$(jq '.comments // []' review_result.json)" \
+            '{ commit_id: $commit, body: $body, event: $event, comments: $comments }')
+
+          # Submit Review with Inline Comments
+          HTTP_CODE=$(curl -s -o gh_response.json -w "%{http_code}" \
+            -X POST \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/${{ github.repository }}/pulls/${PR_NUMBER}/reviews" \
+            -d "$REVIEW_PAYLOAD")
+
+          # Fallback Resiliensi 422: Jika inline line number mismatch
+          if [ "$HTTP_CODE" -eq 422 ]; then
+            echo "Warning: Line mismatch on inline comments (422). Falling back to summary-only review."
+            FALLBACK_BODY="${SUMMARY}\n\n### Detailed Temuan:\n$(jq -r '.comments[]? | "- **" + .path + ":" + (.line|tostring) + "**:\n" + .body' review_result.json)"
+
+            FALLBACK_PAYLOAD=$(jq -n \
+              --arg commit "$COMMIT_SHA" \
+              --arg body "$FALLBACK_BODY" \
+              --arg event "$EVENT" \
+              '{ commit_id: $commit, body: $body, event: $event }')
+
+            curl -s -X POST \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: application/vnd.github+json" \
+              "https://api.github.com/repos/${{ github.repository }}/pulls/${PR_NUMBER}/reviews" \
+              -d "$FALLBACK_PAYLOAD"
+          fi
+
+          if [ "$EVENT" = "REQUEST_CHANGES" ]; then
+            echo "PR Gatekeeper: Changes requested by Sumopod AI Auditor."
+            exit 1
+          fi

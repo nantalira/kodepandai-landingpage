@@ -1,0 +1,27 @@
+name: Continuous Deployment (Production)
+
+on:
+  push:
+    branches:
+      - production
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    if: github.event.repository.name != 'micro-saas-template'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup & Install Dependencies
+        run: make setup
+
+      - name: Execute Standard Build
+        run: make build
+
+      # Uncomment baris di bawah sesuai target hosting (misal: Cloudflare Pages/Workers)
+      # - name: Deploy to Cloudflare
+      #   env:
+      #     CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      #   run: npx wrangler deploy

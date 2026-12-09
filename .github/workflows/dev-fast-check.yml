@@ -1,0 +1,138 @@
+name: Development Fast Check
+
+on:
+  push:
+    branches:
+      - development
+
+concurrency:
+  group: dev-fast-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fast-check:
+    runs-on: ubuntu-latest
+    env:
+      RCLONE_CONF_CONTENT: ${{ secrets.RCLONE_CONFIG }}
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup & Install Dependencies
+        if: github.event.repository.name != 'micro-saas-template'
+        run: make setup
+
+      - name: Run Lint & Typecheck
+        if: github.event.repository.name != 'micro-saas-template'
+        run: make check
+
+      - name: Run Standard Test Suite
+        if: github.event.repository.name != 'micro-saas-template'
+        run: make test
+
+      - name: Run Production Build
+        if: github.event.repository.name != 'micro-saas-template'
+        run: make build
+
+      - name: Generate Agnostic Context Snapshots
+        if: env.RCLONE_CONF_CONTENT != ''
+        run: |
+          python3 - << 'EOF'
+          import os
+
+          REPO = os.environ.get("GITHUB_REPOSITORY", "project").split("/")[-1]
+          SHA = os.environ.get("GITHUB_SHA", "local")[:7]
+          OUT_DIR = "context-bundle"
+          MAX_BYTES = 150 * 1024  # 150 KB per chunk agar ringan dibaca & anti-terpotong
+
+          os.makedirs(OUT_DIR, exist_ok=True)
+
+          IGNORE_DIRS = {
+              ".git", "node_modules", "dist", "dist-ui", "build", ".next", ".svelte-kit",
+              ".wrangler", "target", "__pycache__", ".pytest_cache", ".venv",
+              "venv", ".agents", "context-bundle", ".turbo", ".cache"
+          }
+          IGNORE_FILES = {
+              "bun.lock", "bun.lockb", "package-lock.json", "pnpm-lock.yaml",
+              "yarn.lock", "Cargo.lock", "poetry.lock", "go.sum", ".DS_Store"
+          }
+          IGNORE_EXTS = {
+              ".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".svg",
+              ".woff", ".woff2", ".ttf", ".eot", ".zip", ".tar", ".gz",
+              ".pdf", ".sqlite", ".db", ".wasm", ".exe", ".dll", ".so"
+          }
+
+          spec_files, test_files, code_files = [], [], []
+
+          for root, dirs, files in os.walk("."):
+              dirs[:] = sorted([d for d in dirs if d not in IGNORE_DIRS])
+              for f in sorted(files):
+                  if f in IGNORE_FILES or os.path.splitext(f)[1].lower() in IGNORE_EXTS:
+                      continue
+                  rel = os.path.relpath(os.path.join(root, f), ".").replace("\\", "/")
+                  try:
+                      with open(rel, "r", encoding="utf-8") as fp:
+                          content = fp.read()
+                  except (UnicodeDecodeError, OSError):
+                      continue
+
+                  entry = (rel, content)
+                  if rel.startswith("openspec/specs/") or rel in {
+                      "openspec/config.yaml", "AGENTS.md", "Makefile", "README.md",
+                      "package.json", "tsconfig.json", "go.mod", "Cargo.toml",
+                      "pyproject.toml", "requirements.txt", "wrangler.toml", "wrangler.jsonc"
+                  }:
+                      spec_files.append(entry)
+                  elif rel.startswith(("test/", "tests/", "__tests__/")) or any(
+                      rel.endswith(s) for s in (".test.ts", ".test.tsx", ".spec.ts", "_test.go", "_test.py")
+                  ):
+                      test_files.append(entry)
+                  else:
+                      code_files.append(entry)
+
+          index_lines = [f"# Repository Map: {REPO} (Commit: {SHA})\n"]
+
+          def write_chunks(prefix, entries):
+              if not entries:
+                  return
+              part = 1
+              buf = []
+              size = 0
+              written = []
+              for rel, content in entries:
+                  block = f"## FILE: {rel}\n```\n{content}\n```\n\n"
+                  b_len = len(block.encode("utf-8"))
+                  if buf and size + b_len > MAX_BYTES:
+                      fname = f"{prefix}.md" if part == 1 and len(entries) == len(written) else f"{prefix}-part-{part:02d}.md"
+                      with open(os.path.join(OUT_DIR, fname), "w", encoding="utf-8") as out:
+                          out.write(f"# {fname} ({REPO} @ {SHA})\n\n" + "".join(buf))
+                      index_lines.append(f"### {fname}\n" + "\n".join(f"- `{x}`" for x in written) + "\n")
+                      part += 1
+                      buf, size, written = [], 0, []
+                  buf.append(block)
+                  size += b_len
+                  written.append(rel)
+
+              if buf:
+                  fname = f"{prefix}.md" if part == 1 else f"{prefix}-part-{part:02d}.md"
+                  with open(os.path.join(OUT_DIR, fname), "w", encoding="utf-8") as out:
+                      out.write(f"# {fname} ({REPO} @ {SHA})\n\n" + "".join(buf))
+                  index_lines.append(f"### {fname}\n" + "\n".join(f"- `{x}`" for x in written) + "\n")
+
+          write_chunks("01-specs-config", spec_files)
+          write_chunks("02-source-code", code_files)
+          write_chunks("03-tests-fixtures", test_files)
+
+          with open(os.path.join(OUT_DIR, "00-repo-map.md"), "w", encoding="utf-8") as idx:
+              idx.write("\n".join(index_lines))
+          EOF
+
+      - name: Sync Context Snapshots to Google Drive
+        if: env.RCLONE_CONF_CONTENT != ''
+        uses: AnimMouse/setup-rclone@v1
+        with:
+          rclone_config: ${{ secrets.RCLONE_CONFIG }}
+          disable_base64: true
+      - name: Upload Overwrite via Rclone
+        if: env.RCLONE_CONF_CONTENT != ''
+        run: rclone sync context-bundle "gdrive:Micro-SaaS-Context/${{ github.event.repository.name }}"
