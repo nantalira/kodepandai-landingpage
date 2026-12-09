@@ -63,6 +63,17 @@ describe("Checkpoint 3 — Contact Edge Function & Security", () => {
 		expect(json.referenceId).toMatch(/^KP-\d{4}-\d{4}$/);
 		expect(json.estimatedReply).toBe("1-2 business days");
 		expect(resendBody).toContain("support@kodepandai.com");
+
+		const xssPayload = {
+			...fixtures.validPayload,
+			name: "Andi & <script>",
+			message: "Halo <script>alert(1)</script> & tim Kode Pandai.",
+		};
+		const xssRes = await handleContactRequest(makeRequest(xssPayload), VALID_ENV, mockFetch);
+		expect(xssRes.status).toBe(200);
+		expect(resendBody).toContain("Andi &amp; &lt;script&gt;");
+		expect(resendBody).toContain("&lt;script&gt;alert(1)&lt;/script&gt; &amp; tim Kode Pandai.");
+		expect(resendBody).not.toContain("<script>");
 	});
 
 	it("returns silent 200 OK for honeypotBotPayload without calling upstream APIs", async () => {

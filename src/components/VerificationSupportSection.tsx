@@ -39,6 +39,8 @@ export interface VerificationSupportSectionProps {
 	readonly onSubmitContact?: (payload: ContactSubmitPayload) => Promise<{ referenceId: string }>;
 }
 
+const TURNSTILE_SITE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
+
 export function VerificationSupportSection({
 	onOpenQris,
 	onSubmitContact,
@@ -57,7 +59,7 @@ export function VerificationSupportSection({
 
 	const turnstileRef = useRef<HTMLDivElement | null>(null);
 	const widgetIdRef = useRef<string | null>(null);
-	const siteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY as string | undefined;
+	const isSuccess = formState.status === "success";
 
 	useEffect(() => {
 		if (!copied) {
@@ -68,16 +70,26 @@ export function VerificationSupportSection({
 	}, [copied]);
 
 	useEffect(() => {
-		if (!siteKey || typeof window === "undefined" || !turnstileRef.current) {
+		if (
+			isSuccess ||
+			!TURNSTILE_SITE_KEY ||
+			typeof window === "undefined" ||
+			!turnstileRef.current
+		) {
 			return;
 		}
 
 		const mountWidget = () => {
-			if (!window.turnstile || !turnstileRef.current || widgetIdRef.current) {
+			if (
+				!window.turnstile ||
+				!turnstileRef.current ||
+				widgetIdRef.current ||
+				!TURNSTILE_SITE_KEY
+			) {
 				return;
 			}
 			widgetIdRef.current = window.turnstile.render(turnstileRef.current, {
-				sitekey: siteKey,
+				sitekey: TURNSTILE_SITE_KEY,
 				callback: (token) => setTurnstileToken(token),
 				"expired-callback": () => setTurnstileToken(""),
 				"error-callback": () => setTurnstileToken(""),
@@ -113,7 +125,7 @@ export function VerificationSupportSection({
 				widgetIdRef.current = null;
 			}
 		};
-	}, []);
+	}, [isSuccess]);
 
 	const handleCopyEmail = async () => {
 		const addr = buildSupportEmail();
@@ -132,6 +144,11 @@ export function VerificationSupportSection({
 		const trimmedMessage = message.trim();
 
 		if (trimmedName.length < 2 || !trimmedEmail.includes("@") || trimmedMessage.length < 10) {
+			setFormState({ status: "error", message: content.support.errorValidation });
+			return;
+		}
+
+		if (TURNSTILE_SITE_KEY && !turnstileToken) {
 			setFormState({ status: "error", message: content.support.errorValidation });
 			return;
 		}
