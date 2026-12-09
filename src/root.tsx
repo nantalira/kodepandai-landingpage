@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Links, Meta, Outlet, Scripts, ScrollRestoration } from "react-router";
+import { AppStateProvider } from "~/context/app-state";
 import "./index.css";
 
 const ANTI_FOUC_SCRIPT = `(() => {
@@ -21,8 +22,8 @@ export function Layout({ children }: { children: ReactNode }) {
 				<Meta />
 				<Links />
 			</head>
-			<body className="min-h-screen bg-kp-canvas text-kp-text antialiased">
-				{children}
+			<body className="min-h-screen bg-kp-canvas text-kp-text antialiased selection:bg-kp-lime selection:text-kp-lime-fg">
+				<AppStateProvider>{children}</AppStateProvider>
 				<ScrollRestoration />
 				<Scripts />
 			</body>
