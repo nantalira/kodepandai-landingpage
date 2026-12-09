@@ -1,0 +1,34 @@
+{
+	"validPayload": {
+		"name": "Andi Pratama",
+		"email": "andi@contoh.co.id",
+		"topic": "billing_verification",
+		"message": "Halo tim Kode Pandai, mohon verifikasi pembayaran QRIS dengan Order ID STX-20261209-102.",
+		"turnstileToken": "valid-mock-turnstile-token",
+		"company_website": ""
+	},
+	"honeypotBotPayload": {
+		"name": "Spam Bot",
+		"email": "bot@spam.example",
+		"topic": "security_other",
+		"message": "Buy cheap backlinks now at spam domain!",
+		"turnstileToken": "valid-mock-turnstile-token",
+		"company_website": "https://spam.example"
+	},
+	"invalidEmailPayload": {
+		"name": "Budi",
+		"email": "budi-tanpa-domain",
+		"topic": "sanitax_support",
+		"message": "Pesan uji format email tidak valid.",
+		"turnstileToken": "valid-mock-turnstile-token",
+		"company_website": ""
+	},
+	"emptyTurnstilePayload": {
+		"name": "Citra",
+		"email": "citra@contoh.id",
+		"topic": "privacy_request",
+		"message": "Permintaan informasi data pribadi sesuai UU PDP.",
+		"turnstileToken": "",
+		"company_website": ""
+	}
+}

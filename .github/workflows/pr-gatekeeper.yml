@@ -6,9 +6,9 @@ on:
       - production
     types: [opened, synchronize, reopened, ready_for_review]
     paths-ignore:
-      - '**.md'
-      - 'docs/**'
-      - '.gitignore'
+      - "**.md"
+      - "docs/**"
+      - ".gitignore"
 
 concurrency:
   group: pr-gatekeeper-${{ github.event.pull_request.number }}

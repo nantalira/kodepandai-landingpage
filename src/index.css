@@ -1,0 +1,68 @@
+@import "tailwindcss";
+@import "@fontsource-variable/plus-jakarta-sans";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+	--kp-bg-canvas: #fafafa;
+	--kp-surface-card: #ffffff;
+	--kp-surface-elevated: #f4f4f5;
+	--kp-border-subtle: #e4e4e7;
+	--kp-border-strong: #d4d4d8;
+	--kp-text-primary: #09090b;
+	--kp-text-secondary: #52525b;
+	--kp-text-muted: #71717a;
+	--kp-accent-lime: #c8f53c;
+	--kp-accent-lime-fg: #09090b;
+	--kp-accent-verified: #059669;
+	--kp-status-beta: #0284c7;
+	--kp-status-upcoming: #64748b;
+	--kp-status-error: #dc2626;
+}
+
+html.dark {
+	--kp-bg-canvas: #09090b;
+	--kp-surface-card: #111114;
+	--kp-surface-elevated: #18181b;
+	--kp-border-subtle: #27272a;
+	--kp-border-strong: #3f3f46;
+	--kp-text-primary: #fafafa;
+	--kp-text-secondary: #a1a1aa;
+	--kp-text-muted: #85858f;
+	--kp-accent-lime: #c8f53c;
+	--kp-accent-lime-fg: #09090b;
+	--kp-accent-verified: #34d399;
+	--kp-status-beta: #38bdf8;
+	--kp-status-upcoming: #94a3b8;
+	--kp-status-error: #f87171;
+}
+
+@theme inline {
+	--font-display: "Plus Jakarta Sans Variable", "Plus Jakarta Sans", system-ui, sans-serif;
+	--font-sans: "Inter Variable", "Inter", system-ui, sans-serif;
+	--font-mono: "JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace;
+
+	--color-kp-canvas: var(--kp-bg-canvas);
+	--color-kp-card: var(--kp-surface-card);
+	--color-kp-elevated: var(--kp-surface-elevated);
+	--color-kp-border: var(--kp-border-subtle);
+	--color-kp-border-strong: var(--kp-border-strong);
+	--color-kp-text: var(--kp-text-primary);
+	--color-kp-secondary: var(--kp-text-secondary);
+	--color-kp-muted: var(--kp-text-muted);
+	--color-kp-lime: var(--kp-accent-lime);
+	--color-kp-lime-fg: var(--kp-accent-lime-fg);
+	--color-kp-verified: var(--kp-accent-verified);
+	--color-kp-beta: var(--kp-status-beta);
+	--color-kp-upcoming: var(--kp-status-upcoming);
+	--color-kp-error: var(--kp-status-error);
+}
+
+html {
+	background-color: var(--kp-bg-canvas);
+	color: var(--kp-text-primary);
+	font-family: var(--font-sans);
+	scroll-behavior: smooth;
+}

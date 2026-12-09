@@ -1,32 +1,32 @@
 schema: spec-driven
 
-# Project context (optional)
-# This is shown to AI when creating artifacts.
-# Add your tech stack, conventions, style guides, domain knowledge, etc.
-# Example:
-#   context: |
-#     Tech stack: TypeScript, React, Node.js
-#     We use conventional commits
-#     Domain: e-commerce platform
+context: |
+  Product: Kode Pandai Official Umbrella Studio & Trust Anchor (https://kodepandai.com)
+  Domain & Positioning: Multi-category independent software studio & digital product lab (100% self-serve, zero agency services, zero sales calls, official QRIS Merchant: KODE PANDAI).
+  Runtime & Package Manager: Bun (bun.lock, detected automatically by Makefile).
+  Frontend Stack: React 19, TypeScript, Vite, Tailwind CSS v4 (@theme inline), React Router v7 Framework Mode (ssr: false, build-time SSG prerendering for /, /privacy, /terms, /refund), Self-hosted Variable Fonts (@fontsource-variable/plus-jakarta-sans, inter, jetbrains-mono).
+  Backend & Hosting: Cloudflare Pages (static SSG assets) + Cloudflare Pages Functions (functions/api/contact.ts) + Cloudflare Turnstile + Resend / Cloudflare Email Routing. Zero database required.
+  Design System & 21st.dev Components:
+  - Dual Theme: Dark Precision (#09090B / #111114) & Swiss-Grid Light (#FAFAFA / #FFFFFF) with anti-FOUC inline script in <head> and System/Light/Dark toggle.
+  - Bilingual i18n: Bahasa Indonesia (default) & English (toggle ID/EN). Hero H1 "Clever code. Easier days." stays in English on both locales.
+  - 21st.dev MCP Components: Header 3 (Efferd), Hero Minimalism (Liana Pepanyan) + Vignette/Flickering Grid Background, Bento Monochrome (David Hakobyan) + Spotlight Card (Preet Suthar) + Tabbed Feature Categories (olewandowski1), Grid Feature Cards (Efferd), System Notice (Aadi), and Footer (Efferd).
+  Architecture Invariants:
+  - Zero-Data Retention / Privacy-First: No third-party ad trackers, no raw email exposure in static HTML (client-side assembly on copy), strict CORS to https://kodepandai.com, and Fail-Closed (503) if TURNSTILE_SECRET_KEY or email provider secrets are missing.
+  - Anti-Dead-End (Zero Data Loss): Contact form errors preserve user input; unknown routes serve real static public/404.html (HTTP 404, no soft-404).
+  - Lighthouse target >= 99 across Performance, Accessibility (WCAG 2.1 AA, muted text #85858F), Best Practices, and SEO.
 
-# Per-artifact rules (optional)
-# Add custom rules for specific artifacts.
-# Example:
-#   rules:
-#     proposal:
-#       - Keep proposals under 500 words
-#       - Always include a "Non-goals" section
-#     tasks:
-#       - Break tasks into chunks of max 2 hours
+rules:
+  proposal:
+    - Keep proposals concise and aligned with the 4 Checkpoints in openspec/specs/04-checkpoint-roadmap.md.
+    - Explicitly list Out-of-Scope items (no database, no CMS, no heavy WebGL/Three.js libraries).
+  tasks:
+    - Break implementation into small, verifiable micro-tasks testable via make check, make test, and make build.
 
-# Per-operation guidance (optional)
-# Add advisory guidance for how apply and archive work should be conducted.
-# This is separate from artifact rules above.
-# Example:
-#   operations:
-#     apply:
-#       guidance:
-#         - Keep test summaries concise
-#     archive:
-#       guidance:
-#         - Summarize the archive outcome before finishing
+operations:
+  apply:
+    guidance:
+      - Use 21st.dev MCP tools (/ui, /21) when building or refining UI sections in Checkpoint 2 and Checkpoint 3.
+      - Ensure every interactive module (Async Contact Form, QRIS Lightbox Modal, Theme/Language Toggles) handles Empty, Processing, Success, and Error/Fallback states cleanly.
+  archive:
+    guidance:
+      - Sync delta specs to openspec/specs/ and remove openspec/changes/<change-name> after user approval.

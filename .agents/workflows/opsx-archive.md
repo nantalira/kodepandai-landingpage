@@ -1,6 +1,6 @@
 ---
-description: "Archive a completed change in the experimental workflow"
----
+
+## description: "Archive a completed change in the experimental workflow"
 
 Archive a completed change in the experimental workflow using **Clean Archive (Zero Repo Bloat)**.
 
@@ -27,9 +27,11 @@ Archive a completed change in the experimental workflow using **Clean Archive (Z
    **Load current archive inputs before the existing archive checks:**
 
    After resolving the selected change and planning root, run:
+
    ```bash
    openspec instructions archive --change "<name>" --json
    ```
+
    Keep the same selected-root flags on this command. This lookup is advisory and
    optional: it only supplies extra prompt inputs, so it must never block archiving.
    If it exits non-zero or returns invalid JSON — for example on an older CLI that
@@ -123,6 +125,7 @@ Archive a completed change in the experimental workflow using **Clean Archive (Z
 
    Only after step 4 spec sync and verification succeed (or the user explicitly chose to skip sync):
    Remove `changeRoot` permanently so `openspec/changes/` stays clean without accumulating historical archive folders:
+
    ```bash
    rm -rf "<changeRoot>"
    ```
@@ -173,6 +176,7 @@ All artifacts complete. All tasks complete.
 **Specs:** Sync skipped (user chose to skip)
 
 **Warnings:**
+
 - Archived with 2 incomplete artifacts
 - Archived with 3 incomplete tasks
 - Delta spec sync was skipped (user chose to skip)
@@ -181,6 +185,7 @@ Review the archive if this was not intentional.
 ```
 
 **Guardrails**
+
 - Announce the selected change; prompt for selection when it is ambiguous
 - Use artifact graph (openspec status --json) for completion checking
 - Don't block archive on warnings - just inform and confirm

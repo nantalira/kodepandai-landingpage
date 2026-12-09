@@ -8,16 +8,16 @@ Repositori template standar untuk membangun, memvalidasi, dan merilis produk mic
 
 ## Struktur Direktori Utama
 
-| Path | Fungsi |
-| :--- | :--- |
-| `docs/big-ledger/` | Aturan portofolio: 4 saringan ide (`01-solo-gate-criteria.md`), DoD 4 fase & 2 milestone (`02-lifecycle-playbook.md`), dan protokol evaluasi 300 pengunjung (`03-evaluation-gate-300.md`). |
-| `openspec/specs/` | _Single Source of Truth_ spesifikasi sistem aktif yang terbagi menjadi 4 kontrak baku (`01-prd.md`, `02-architecture.md`, `03-data-contracts.md`, `04-checkpoint-roadmap.md`). |
-| `openspec/changes/` | Ruang proposal dan dekomposisi tugas mikro sebelum kode diimplementasikan (dihapus otomatis saat `/opsx-archive` via *Clean Archive*). |
-| `.agents/` | Definisi _skills_ dan alur kerja OpenSpec (`/opsx-propose`, `/opsx-apply`, `/opsx-archive`, dll.) untuk IDE agen AI. |
-| `AGENTS.md` | Direktif perilaku agen AI, batasan fase, _architecture invariants_, standar pengujian, dan panduan komponen UI kondisional (`21st.dev` MCP). |
-| `test/fixtures/` | Sampel data mentah / berkas kotor (_synthetic dirty fixtures_) untuk pengujian deterministik. |
-| `.github/workflows/` | Pipeline otomatis: `dev-fast-check.yml` (`development` + Rclone Drive), `pr-gatekeeper.yml` (audit LLM sebelum merge ke `production`), dan `deploy-production.yml`. |
-| `.github/prompts/pr-reviewer.md` | Aturan _Deterministic Production Gatekeeper_ berbasis _Asymmetric Context_ dan 5 invarian tertutup. |
+| Path                             | Fungsi                                                                                                                                                                                     |
+| :------------------------------- | :----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docs/big-ledger/`               | Aturan portofolio: 4 saringan ide (`01-solo-gate-criteria.md`), DoD 4 fase & 2 milestone (`02-lifecycle-playbook.md`), dan protokol evaluasi 300 pengunjung (`03-evaluation-gate-300.md`). |
+| `openspec/specs/`                | _Single Source of Truth_ spesifikasi sistem aktif yang terbagi menjadi 4 kontrak baku (`01-prd.md`, `02-architecture.md`, `03-data-contracts.md`, `04-checkpoint-roadmap.md`).             |
+| `openspec/changes/`              | Ruang proposal dan dekomposisi tugas mikro sebelum kode diimplementasikan (dihapus otomatis saat `/opsx-archive` via _Clean Archive_).                                                     |
+| `.agents/`                       | Definisi _skills_ dan alur kerja OpenSpec (`/opsx-propose`, `/opsx-apply`, `/opsx-archive`, dll.) untuk IDE agen AI.                                                                       |
+| `AGENTS.md`                      | Direktif perilaku agen AI, batasan fase, _architecture invariants_, standar pengujian, dan panduan komponen UI kondisional (`21st.dev` MCP).                                               |
+| `test/fixtures/`                 | Sampel data mentah / berkas kotor (_synthetic dirty fixtures_) untuk pengujian deterministik.                                                                                              |
+| `.github/workflows/`             | Pipeline otomatis: `dev-fast-check.yml` (`development` + Rclone Drive), `pr-gatekeeper.yml` (audit LLM sebelum merge ke `production`), dan `deploy-production.yml`.                        |
+| `.github/prompts/pr-reviewer.md` | Aturan _Deterministic Production Gatekeeper_ berbasis _Asymmetric Context_ dan 5 invarian tertutup.                                                                                        |
 
 ---
 
@@ -109,7 +109,9 @@ bash setup-milestones.sh
   bun add -d @biomejs/biome vitest
   bun install   # Membentuk bun.lock agar Makefile mendeteksi STACK=bun
   ```
+
   Tambahkan skrip standar di `package.json`:
+
   ```json
   "scripts": {
     "dev": "vite",
@@ -119,6 +121,7 @@ bash setup-milestones.sh
     "build": "bun build ./index.ts --outdir ./dist && vite build"
   }
   ```
+
   Lalu verifikasi dengan `make setup && make check`.
 - **Contoh Stack Go / Rust / Python / Node:**
   - Go: `go mod init github.com/<username>/<nama-repo>` -> `make setup`
@@ -147,7 +150,7 @@ Sebelum membuka IDE agen AI, pindahkan seluruh kontrak dari dokumen **Master Sys
 
 1. **Lengkapi 4 Spesifikasi Baku di `openspec/specs/`:**
    - `openspec/specs/01-prd.md` — Persona ICP, _4-State Definition_, aturan fungsional deterministik, _Out of Scope_, dan _Disclaimer_.
-   - `openspec/specs/02-architecture.md` — _Tech stack_, batasan isolasi data/privasi, *HTTP security headers*, dan CORS ketat.
+   - `openspec/specs/02-architecture.md` — _Tech stack_, batasan isolasi data/privasi, _HTTP security headers_, dan CORS ketat.
    - `openspec/specs/03-data-contracts.md` — Skema database (nominal uang/kuota wajib integer murni), kontrak endpoint API, _idempotency guard_ webhook pembayaran, dan mekanisme lisensi/recovery.
    - `openspec/specs/04-checkpoint-roadmap.md` — Urutan implementasi bertahap dari `Checkpoint 1` hingga `Checkpoint 4`.
 2. **Selaraskan `openspec/config.yaml`:**

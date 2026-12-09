@@ -17,7 +17,7 @@
 
 - **Data Privacy & Boundary Invariant:** Patuhi batasan isolasi data yang ditentukan pada spesifikasi (`openspec/specs/`). Jika spesifikasi menetapkan pemrosesan lokal (client-side), dilarang keras menambahkan transmisi jaringan untuk data mentah pengguna. Jika proyek berbasis API/Edge, pastikan data transit terenkripsi dan bebas dari kebocoran logging data sensitif (Zero Sensitive Data Leak).
 - **Zero Floating-Point Moneta:** Gunakan nilai integer terkecil murni untuk operasi nominal uang atau kuota (mencegah akumulasi pembulatan).
-- **Anti-Dead-End (Zero Data Loss):** Tangani seluruh eror servis/AI dalam blok `catch` dengan state fallback deterministik yang mempertahankan input mentah pengguna. Dilarang menampilkan HTTP 500 mentah, membocorkan `err.message` internal ke klien, atau memicu layar putih. Wajib *Fail-Closed* (`503`) jika secret/env kunci belum terkonfigurasi.
+- **Anti-Dead-End (Zero Data Loss):** Tangani seluruh eror servis/AI dalam blok `catch` dengan state fallback deterministik yang mempertahankan input mentah pengguna. Dilarang menampilkan HTTP 500 mentah, membocorkan `err.message` internal ke klien, atau memicu layar putih. Wajib _Fail-Closed_ (`503`) jika secret/env kunci belum terkonfigurasi.
 - **Anti-AI-Slop:** Dilarang menambah package tanpa izin; bersihkan seluruh `console.log`, mock string temporer, dan file coba-coba sebelum melapor.
 
 ## 4. Testing Standards (`make test`)
@@ -42,7 +42,7 @@
 
 ## 6. UI & Design Directives (Khusus Proyek dengan Antarmuka Web / UI — via 21st.dev MCP)
 
-- **Kondisional Lintas Jenis Produk:** Aturan pada bagian ini **hanya berlaku apabila proyek memiliki antarmuka pengguna web (Web UI)**. Untuk proyek *API-only*, *CLI*, atau *background worker/daemon*, Checkpoint 2 difokuskan pada pemenuhan kontrak endpoint/perintah dan dokumentasi integrasi.
+- **Kondisional Lintas Jenis Produk:** Aturan pada bagian ini **hanya berlaku apabila proyek memiliki antarmuka pengguna web (Web UI)**. Untuk proyek _API-only_, _CLI_, atau _background worker/daemon_, Checkpoint 2 difokuskan pada pemenuhan kontrak endpoint/perintah dan dokumentasi integrasi.
 - **UI Component Sourcing:** Jika membangun Web UI, manfaatkan MCP server `21st` (`21st_magic_component_builder` / `/ui`, `21st_magic_component_inspiration`, dan `21st_magic_component_refiner` / `/21`) pada Checkpoint 2 (Core UI) dan Checkpoint 3 (Commercial Gate) untuk mengiterasi komponen berkualitas tinggi sebelum menulis styling manual dari nol.
-- **Taste & Anti-AI-Slop Constraints:** Prioritaskan antarmuka *clean utility SaaS* dengan angka `tabular-nums`, hierarki jelas, dan kontras tajam. Dilarang memakai animasi gimmick berlebih atau menambah library eksternal tanpa izin.
-- **Sanitasi Dependensi & Wajib 4-State:** Gunakan arsitektur komponen ringan dan modular (misal React + Tailwind CSS atau padanannya) tanpa dependensi styling berat tanpa izin. Setiap layar interaktif wajib membungkus 4 state lengkap (`Empty`, `Processing`, `Success`, dan `Error/Fallback` dengan *Zero Data Loss*) serta mematuhi batasan privasi data pada `openspec/specs/`.
+- **Taste & Anti-AI-Slop Constraints:** Prioritaskan antarmuka _clean utility SaaS_ dengan angka `tabular-nums`, hierarki jelas, dan kontras tajam. Dilarang memakai animasi gimmick berlebih atau menambah library eksternal tanpa izin.
+- **Sanitasi Dependensi & Wajib 4-State:** Gunakan arsitektur komponen ringan dan modular (misal React + Tailwind CSS atau padanannya) tanpa dependensi styling berat tanpa izin. Setiap layar interaktif wajib membungkus 4 state lengkap (`Empty`, `Processing`, `Success`, dan `Error/Fallback` dengan _Zero Data Loss_) serta mematuhi batasan privasi data pada `openspec/specs/`.

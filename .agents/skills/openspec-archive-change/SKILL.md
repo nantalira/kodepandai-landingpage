@@ -1,13 +1,14 @@
 ---
+
 name: openspec-archive-change
 description: Archive a completed change in the experimental workflow. Use when the user wants to finalize and archive a change after implementation is complete.
 allowed-tools: Bash(openspec:*)
 license: MIT
 compatibility: Requires openspec CLI.
 metadata:
-  author: openspec
-  version: "1.0"
-  generatedBy: "1.12.0"
+author: openspec
+version: "1.0"
+generatedBy: "1.12.0"
 ---
 
 Archive a completed change in the experimental workflow using **Clean Archive (Zero Repo Bloat)**.
@@ -35,9 +36,11 @@ Archive a completed change in the experimental workflow using **Clean Archive (Z
    **Load current archive inputs before the existing archive checks:**
 
    After resolving the selected change and planning root, run:
+
    ```bash
    openspec instructions archive --change "<name>" --json
    ```
+
    Keep the same selected-root flags on this command. This lookup is advisory and
    optional: it only supplies extra prompt inputs, so it must never block archiving.
    If it exits non-zero or returns invalid JSON — for example on an older CLI that
@@ -131,6 +134,7 @@ Archive a completed change in the experimental workflow using **Clean Archive (Z
 
    Only after step 4 spec sync and verification succeed (or the user explicitly chose to skip sync):
    Remove `changeRoot` permanently so `openspec/changes/` stays clean without accumulating historical archive folders:
+
    ```bash
    rm -rf "<changeRoot>"
    ```
@@ -158,6 +162,7 @@ Archive a completed change in the experimental workflow using **Clean Archive (Z
 ```
 
 **Guardrails**
+
 - Announce the selected change; prompt for selection when it is ambiguous
 - Use artifact graph (openspec status --json) for completion checking
 - Don't block archive on warnings - just inform and confirm

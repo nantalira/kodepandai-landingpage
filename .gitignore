@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-ui/
+build/
+.react-router/
 .env
 .env.local
 .dev.vars
