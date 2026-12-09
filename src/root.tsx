@@ -17,6 +17,8 @@ export function Layout({ children }: { children: ReactNode }) {
 			<head>
 				<meta charSet="utf-8" />
 				<meta name="viewport" content="width=device-width, initial-scale=1" />
+				<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+				<link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 				{/* biome-ignore lint/security/noDangerouslySetInnerHtml: Anti-FOUC theme initialization before first paint */}
 				<script dangerouslySetInnerHTML={{ __html: ANTI_FOUC_SCRIPT }} />
 				<Meta />

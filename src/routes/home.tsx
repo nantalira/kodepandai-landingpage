@@ -8,13 +8,14 @@ import { QrisModal } from "~/components/QrisModal";
 import { StudioPrinciplesSection } from "~/components/StudioPrinciplesSection";
 import { VerificationSupportSection } from "~/components/VerificationSupportSection";
 import { idContent } from "~/content/id";
-import { buildJsonLdGraph } from "~/lib/seo";
+import { buildJsonLdGraph, buildRouteMeta } from "~/lib/seo";
 
 export function meta() {
-	return [
-		{ title: idContent.seo.homeTitle },
-		{ name: "description", content: idContent.seo.homeDescription },
-	];
+	return buildRouteMeta({
+		title: idContent.seo.homeTitle,
+		description: idContent.seo.homeDescription,
+		path: "/",
+	});
 }
 
 export default function HomePage() {

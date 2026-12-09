@@ -5,6 +5,33 @@ export interface JsonLdGraph {
 	readonly "@graph": readonly Record<string, unknown>[];
 }
 
+export interface RouteMetaInput {
+	readonly title: string;
+	readonly description: string;
+	readonly path: string;
+}
+
+export function buildRouteMeta({ title, description, path }: RouteMetaInput) {
+	const canonicalUrl = `https://kodepandai.com${path === "/" ? "/" : path}`;
+	const ogImage = "https://kodepandai.com/og-cover.png";
+
+	return [
+		{ title },
+		{ name: "description", content: description },
+		{ tagName: "link", rel: "canonical", href: canonicalUrl },
+		{ property: "og:type", content: "website" },
+		{ property: "og:site_name", content: "Kode Pandai" },
+		{ property: "og:title", content: title },
+		{ property: "og:description", content: description },
+		{ property: "og:url", content: canonicalUrl },
+		{ property: "og:image", content: ogImage },
+		{ name: "twitter:card", content: "summary_large_image" },
+		{ name: "twitter:title", content: title },
+		{ name: "twitter:description", content: description },
+		{ name: "twitter:image", content: ogImage },
+	];
+}
+
 export function buildJsonLdGraph(): JsonLdGraph {
 	const products = getPublishedProducts().filter((item) => item.status === "live");
 
